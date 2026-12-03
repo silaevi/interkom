@@ -18,29 +18,39 @@ jobs:
           java-version: '17'
 
       - name: Install Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Show project files
         run: |
-          echo "=== Файлы в корне репозитория ==="
+          curl -sL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          sudo unzip -q /tmp/gradle.zip -d /opt
+          echo "/opt/gradle-8.7/bin" >> "$GITHUB_PATH"
+
+      - name: Find project folder
+        run: |
+          echo "=== Корень репозитория ==="
           ls -la
-          echo "=== Gradle-файлы в проекте ==="
-          find . -name "*.gradle" -not -path "./.git/*"
-          find . -name "gradlew" -not -path "./.git/*"
+          echo "=== Все build.gradle в репозитории ==="
+          find . -name "build.gradle" -not -path "./.git/*"
+          if [ -f app/build.gradle ]; then
+            echo "Проект найден в корне репозитория."
+            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
+          elif [ -f Intercom/app/build.gradle ]; then
+            echo "Проект найден в папке Intercom — собираю из неё."
+            echo "PROJECT_DIR=Intercom" >> "$GITHUB_ENV"
+          else
+            echo "::error::Папка app с build.gradle не найдена. Загрузите в репозиторий содержимое папки Intercom из архива, включая подпапку app."
+            exit 1
+          fi
 
       - name: Build APK
         run: |
-          if [ -f gradlew ]; then
-            chmod +x gradlew
-            ./gradlew assembleDebug
+          if [ -f "$PROJECT_DIR/gradlew" ]; then
+            chmod +x "$PROJECT_DIR/gradlew"
+            (cd "$PROJECT_DIR" && ./gradlew assembleDebug)
           else
-            gradle assembleDebug
+            gradle -p "$PROJECT_DIR" assembleDebug
           fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Intercom-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: '**/app/build/outputs/apk/debug/app-debug.apk'
