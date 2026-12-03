@@ -23,16 +23,33 @@ jobs:
           sudo unzip -q /tmp/gradle.zip -d /opt
           echo "/opt/gradle-8.7/bin" >> "$GITHUB_PATH"
 
+      - name: Show repo structure
+        run: |
+          echo "=== Kotlin-файлы в репозитории ==="
+          find . -type f -name "*.kt" | grep -v "^./.git/" || true
+
       - name: Find project folder
         run: |
-          if [ -f app/build.gradle ]; then
-            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
-          elif [ -f Intercom/app/build.gradle ]; then
-            echo "PROJECT_DIR=Intercom" >> "$GITHUB_ENV"
-          else
-            echo "::error::Папка app с файлом build.gradle не найдена. Загрузите в репозиторий содержимое папки Intercom из архива, включая подпапку app."
+          # выбираем свежую версию проекта: в ней в AirConfig.kt есть deviceName
+          PICKED=""
+          for D in . Intercom; do
+            F="$D/app/src/main/java/com/intercom/app/AirConfig.kt"
+            if [ -f "$D/app/build.gradle" ] && grep -q "deviceName" "$F"; then
+              PICKED="$D"
+              break
+            fi
+          done
+          if [ -z "$PICKED" ]; then
+            if [ -f app/build.gradle ]; then PICKED="."
+            elif [ -f Intercom/app/build.gradle ]; then PICKED="Intercom"
+            fi
+          fi
+          if [ -z "$PICKED" ]; then
+            echo "::error::Папка app с файлом build.gradle не найдена"
             exit 1
           fi
+          echo "PROJECT_DIR=$PICKED" >> "$GITHUB_ENV"
+          echo "Собираю проект из папки: $PICKED"
 
       - name: Fix missing import if needed
         run: |
@@ -43,29 +60,34 @@ jobs:
           else
             echo "Импорт Context уже на месте"
           fi
-          echo "=== Первые строки IntercomService.kt ==="
-          head -12 "$FILE"
 
       - name: Build APK
         run: |
-          set -o pipefail
           if [ -f "$PROJECT_DIR/gradlew" ]; then
             chmod +x "$PROJECT_DIR/gradlew"
-            (cd "$PROJECT_DIR" && ./gradlew assembleDebug) 2>&1 | tee build.log
+            (cd "$PROJECT_DIR" && ./gradlew assembleDebug) > build_raw.log 2>&1
           else
-            gradle -p "$PROJECT_DIR" assembleDebug 2>&1 | tee build.log
+            gradle -p "$PROJECT_DIR" assembleDebug > build_raw.log 2>&1
           fi
+          rc=$?
+          cat build_raw.log
+          if [ $rc -ne 0 ]; then
+            echo ""
+            echo "==================== ОШИБКИ КОМПИЛЯТОРА ===================="
+            grep -E "^e: |error: " build_raw.log | head -40 || echo "(строки с ошибками не найдены — пришлите файл build-log)"
+            echo "============================================================"
+          fi
+          exit $rc
 
-      - name: Show compile errors
+      - name: Upload build log
         if: always()
-        run: |
-          if [ -f build.log ]; then
-            echo "=== Строки ошибок компилятора ==="
-            grep -n "^e:" build.log || echo "строк e: не найдено"
-            grep -n -i "error:" build.log | head -50 || true
-          fi
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build_raw.log
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Intercom-APK
