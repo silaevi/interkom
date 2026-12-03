@@ -17,6 +17,19 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Install Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Show project files
+        run: |
+          echo "=== Файлы в корне репозитория ==="
+          ls -la
+          echo "=== Gradle-файлы в проекте ==="
+          find . -name "*.gradle" -not -path "./.git/*"
+          find . -name "gradlew" -not -path "./.git/*"
+
       - name: Build APK
         run: |
           if [ -f gradlew ]; then
