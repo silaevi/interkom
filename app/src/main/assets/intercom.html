@@ -164,7 +164,7 @@
       <div class="dot idle" id="dot"></div>
       <span id="statusText">Эфир выключен</span>
     </div>
-    <div class="ver-tag" style="opacity:.55;font-size:11px;text-align:center;margin:4px 0 0;">СБОРКА 8</div>
+    <div class="ver-tag" style="opacity:.55;font-size:11px;text-align:center;margin:4px 0 0;">СБОРКА 9</div>
 
     <div class="stage">
       <div class="ring" id="ring">
@@ -237,7 +237,7 @@
     <p class="mic-note">🎧 Голос берётся с микрофона наушников: Bluetooth-гарнитура или проводные. Маршрут переключается сам при подключении и отключении наушников. Если наушников нет — работает микрофон телефона.</p>
 
     <button class="close-btn" id="micTestBtn" onclick="testMic()">🎤 Проверить микрофон (реальный тест)</button>
-    <div style="opacity:.55;font-size:11px;text-align:center;margin:8px 0;">СБОРКА 8</div>
+    <div style="opacity:.55;font-size:11px;text-align:center;margin:8px 0;">СБОРКА 9</div>
     <button class="exit-btn" id="exitBtn">Выйти из приложения</button>
     <button class="close-btn" onclick="toggleMenu(false)">Готово</button>
     <p class="mic-note">В HTML-модели: включите эфир и скажите что-нибудь при включённом тесте микрофона — музыка встанет на паузу, через N секунд тишины вернётся. Кнопка «Абонент» имитирует речь собеседника. В APK всё это будет работать по-настоящему: голос детектируется постоянно, без рук.</p>
@@ -266,7 +266,7 @@ function showScreen(id){
 /* --- список устройств на отдельном экране ---
    Карточки создаются один раз и живут постоянно: перерисовывается только
    изменившийся кусок — список не мигает. */
-function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[ch]; }); }
+function esc(s){ return String(s).replace(/[&<>\"]/g, function(ch){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'})[ch]; }); }
 function rttFresh(d){ return d.rtt != null && (Date.now() - (d.sigAt||0)) < 15000; }
 function sigHtml(d){
   if(!rttFresh(d)) return '<div class="sig"><i></i><i></i><i></i><i></i></div>';
@@ -461,8 +461,8 @@ renderDev(); updateStatus();
 
   /* --- ползунки настроек уводим в натив --- */
   const _setVal = setVal;
-  window.setVal = function(el, lbl){
-    _setVal(el, lbl);
+  window.setVal = function(el, lbl, val){
+    _setVal(el, lbl, val);
     if(el.id==='s1') N.setDelay(+el.value);
     if(el.id==='s2') N.setSpeechVolume(+el.value);
     if(el.id==='s3') N.setSensitivity(+el.value);
@@ -502,7 +502,7 @@ renderDev(); updateStatus();
     const now = Date.now();
     if(now < exitArm){
       exitArm = 0;
-      xb.textContent = '\u23FB Выйти из приложения';
+      xb.textContent = '⏻ Выйти из приложения';
       xb.classList.remove('exit-armed');
       N.exitApp();
     } else {
@@ -512,7 +512,7 @@ renderDev(); updateStatus();
       setTimeout(function(){
         if(exitArm && Date.now() >= exitArm){
           exitArm = 0;
-          xb.textContent = '\u23FB Выйти из приложения';
+          xb.textContent = '⏻ Выйти из приложения';
           xb.classList.remove('exit-armed');
         }
       }, 4100);
